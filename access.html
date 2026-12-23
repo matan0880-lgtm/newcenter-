@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIG Poland · Portal access</title>
+<script data-sec="admin" data-name="portal access">(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyyDLh20D9ccG16Tj3f6rVwdApRST1DnM-yJEPcins_yZVXIqenDgbUrp7llJ9wEccq/exec';
+  var KEY = 'big-portal-auth', me = document.currentScript, SEC = (me && me.getAttribute('data-sec')) || '', NAME = (me && me.getAttribute('data-name')) || 'this page';
+  var root = document.documentElement, S = null;
+  try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+  var css = document.createElement('style');
+  css.textContent = 'html.bga-lock body>*:not(#bga){display:none!important}html.bga-lock body{background:#f4f1f1!important}' +
+    '#bga{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:#f4f1f1;font-family:Futura,"Futura PT",Jost,Arial,sans-serif;color:#1a1a1a}' +
+    '#bga .bx{width:100%;max-width:400px;background:#fff;border-top:6px solid #fa2314;border-radius:12px;padding:30px 28px;box-shadow:0 18px 50px rgba(0,0,0,.12);box-sizing:border-box;display:flex;flex-direction:column;gap:14px}' +
+    '#bga .ey{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#9d2235}#bga h1{margin:0;font-size:26px;font-weight:600;line-height:1.15}' +
+    '#bga label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#6b6b6b}' +
+    '#bga input{height:46px;padding:0 14px;border:2px solid #e3d6d8;border-radius:10px;font-size:16px;font-family:inherit;box-sizing:border-box;outline:none;text-transform:none;letter-spacing:normal}#bga input:focus{border-color:#9d2235}' +
+    '#bga button{height:46px;border:none;border-radius:999px;background:#9d2235;color:#fff;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;font-family:inherit}#bga button.sec{background:#fff;color:#4a4a4a;border:2px solid #d9cfd1}' +
+    '#bga .er{min-height:18px;font-size:13px;font-weight:600;color:#c0392b}#bga .nt{font-size:12.5px;line-height:1.5;color:#6b6b6b}#bga .lg{display:flex;align-items:center;gap:10px}#bga .lg b{display:inline-block;padding:7px 9px;background:#fa2314;color:#fff;font-size:15px}' +
+    '#bga-chip{position:fixed;left:12px;bottom:12px;z-index:2147482000;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid #e3d6d8;box-shadow:0 4px 14px rgba(0,0,0,.08);font:600 11.5px Futura,"Futura PT",Jost,Arial,sans-serif;color:#4a4a4a}' +
+    '#bga-chip button{height:24px;padding:0 10px;border:none;border-radius:999px;background:#f3eced;color:#9d2235;font:700 10.5px Futura,Jost,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}';
+  (document.head || root).appendChild(css);
+  // every call to the portal server carries the session token
+  function tok(u) { if (!S || !S.t || typeof u !== 'string' || u.indexOf(API) !== 0 || /[?&]tk=/.test(u)) return u; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'tk=' + encodeURIComponent(S.t); }
+  var of = window.fetch;
+  if (of) window.fetch = function (i, o) { if (typeof i === 'string') i = tok(i); else if (i && i.url && i.url.indexOf(API) === 0 && S && S.t) { try { i = new Request(tok(i.url), i); } catch (e) {} } return of.call(this, i, o).then(function (r) { if (r && r.clone && String(r.url || '').indexOf('script.google') >= 0) r.clone().text().then(function (x) { if (/"error":"[^"]*AUTH: please sign in/.test(x)) lock('Your session ended. Please sign in again.'); }).catch(function () {}); return r; }); };
+  ['appendChild', 'insertBefore'].forEach(function (m) { var o = Element.prototype[m]; Element.prototype[m] = function (n) { try { if (n && n.tagName === 'SCRIPT' && n.src) n.src = tok(n.src); } catch (e) {} return o.apply(this, arguments); }; });
+  function can(u, sec, edit, centre) {
+    if (!u) return false; if (u.role === 'admin') return true; if (!sec || sec === 'home') return true; if (sec === 'admin') return false;
+    var a = (u.access || {})[sec]; if (!a) return false; if (edit && a.lvl !== 'edit') return false;
+    if (centre && a.centres && a.centres.length && a.centres.indexOf('*') < 0 && a.centres.indexOf(centre) < 0) return false; return true;
+  }
+  window.BIG_AUTH = { section: SEC, user: function () { return S && S.user; }, can: function (s, e, c) { return can(S && S.user, s, e, c); }, logout: logout, token: function () { return S && S.t; } };
+  function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
+  function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstChild; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function onBody(f) { if (document.body && document.readyState !== 'loading') f(); else document.addEventListener('DOMContentLoaded', f); }
+  function box(html) { onBody(function () { var o = document.getElementById('bga'); if (o) o.remove(); o = el('<div id="bga"><div class="bx">' + html + '</div></div>'); document.body.appendChild(o); var c = document.getElementById('bga-chip'); if (c) c.remove(); }); }
+  function head() { return '<div class="lg"><b>BIG</b><span class="ey">BIG Poland · Portal</span></div>'; }
+  var mode = '', lastMsg = '';
+  function lock(msg) {
+    mode = 'lock'; lastMsg = msg || ''; root = document.documentElement; root.classList.add('bga-lock');
+    box(head() + '<h1>Sign in</h1><span class="nt">' + esc(msg || 'The portal is for BIG Poland staff. Use the e-mail and the password you received from the portal.') + '</span>' +
+      '<label>E-mail (or tablet login)<input id="bga-e" autocomplete="username" value="' + esc((S && S.last) || '') + '"></label>' +
+      '<label>Password<input id="bga-p" type="password" autocomplete="current-password"></label><div class="er" id="bga-x"></div><button id="bga-go">Sign in</button>' +
+      '<span class="nt">No password, or lost it? Ask Matan Shema.</span>');
+    onBody(function () {
+      var e = document.getElementById('bga-e'), p = document.getElementById('bga-p'), b = document.getElementById('bga-go'), x = document.getElementById('bga-x');
+      (e.value ? p : e).focus();
+      var go = function () {
+        if (b.disabled) return; x.textContent = ''; if (!e.value.trim() || !p.value) { x.textContent = 'Enter the e-mail and the password'; return; }
+        b.disabled = true; b.textContent = 'Signing in…';
+        of.call(window, API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ auth: 'login', data: { login: e.value.trim(), pw: p.value } }) }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || 'Sign-in failed');
+          S = { t: j.t, user: j.user, at: Date.now(), last: e.value.trim() }; save(); if (can(S.user, SEC)) location.reload(); else denied();
+        }).catch(function (er) { b.disabled = false; b.textContent = 'Sign in'; x.textContent = String(er.message || er).replace(/^Error:\s*/, ''); });
+      };
+      b.onclick = go; [e, p].forEach(function (i) { i.onkeydown = function (k) { if (k.key === 'Enter') go(); }; });
+    });
+  }
+  function denied() {
+    mode = 'denied'; root = document.documentElement; root.classList.add('bga-lock');
+    box(head() + '<h1>No access</h1><span class="nt">' + esc(S.user.name) + ', you don\u2019t have access to ' + esc(NAME) + '. If you need it, ask Matan Shema.</span>' +
+      '<button onclick="location.href=\'index.html\'">Portal home</button><button class="sec" id="bga-out">Sign out</button>');
+    onBody(function () { document.getElementById('bga-out').onclick = logout; });
+  }
+  function open() {
+    if (!can(S.user, SEC)) { denied(); return; }
+    mode = 'open'; root = document.documentElement; root.classList.remove('bga-lock'); var o = document.getElementById('bga'); if (o) o.remove();
+    onBody(function () {
+      if (document.getElementById('bga-chip')) return;
+      var c = el('<div id="bga-chip"><span>' + esc(S.user.name) + '</span>' + (S.user.role === 'admin' && SEC !== 'admin' ? '<button onclick="location.href=\'access.html\'">Access</button>' : '') + '<button id="bga-lo">Sign out</button></div>');
+      document.body.appendChild(c); document.getElementById('bga-lo').onclick = logout;
+    });
+    try { window.dispatchEvent(new CustomEvent('big-auth', { detail: S.user })); } catch (e) {}
+  }
+  function logout() {
+    var t = S && S.t, last = S && S.last; S = last ? { last: last } : null; save();
+    if (t) of.call(window, API + '?auth=logout&data=' + encodeURIComponent(JSON.stringify({ t: t })), { credentials: 'omit' }).catch(function () {});
+    lock('You are signed out.');
+  }
+  // bundled pages swap the whole <html> element when they start: put the sign-in screen / name chip back on the new one
+  try { new MutationObserver(function () { if (document.documentElement !== root && document.documentElement) { root = document.documentElement; (document.head || root).appendChild(css); if (mode === 'lock') lock(lastMsg); else if (mode === 'denied') denied(); else if (mode === 'open') open(); } }).observe(document, { childList: true }); } catch (e) {}
+  if (S && S.t && S.user) { if (can(S.user, SEC)) open(); else denied(); }
+  else lock();
+  // check the session with the server (a blocked user or changed access applies at once)
+  if (S && S.t) of.call(window, API + '?auth=me&data=' + encodeURIComponent(JSON.stringify({ t: S.t })), { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j && j.ok) { var ch = JSON.stringify(j.user) !== JSON.stringify(S.user); S.user = j.user; save(); if (ch) { if (can(S.user, SEC)) open(); else denied(); } }
+    else if (j && /AUTH/.test(String(j.error || ''))) { S = { last: S.last }; save(); lock('Your session ended. Please sign in again.'); }
+  }).catch(function () {});
+})();
+</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --red: #fa2314; --bordo: #9d2235; --ink: #1a1a1a; --grey: #6b6b6b; --line: #e8dfe0; --soft: #fbf1f3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: var(--ink); font-family: Futura, "Futura PT", Jost, Arial, sans-serif; }
+  button, input, select, textarea { font-family: inherit; }
+  a { color: var(--bordo); text-decoration: none; }
+  header { display: flex; align-items: center; gap: 16px; padding: 20px 40px; border-bottom: 2px solid var(--ink); flex-wrap: wrap; }
+  .home { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 10px; border: 2px solid var(--bordo); color: var(--bordo); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  .home:hover { background: var(--bordo); color: #fff; }
+  .brand { font-size: 13px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; }
+  main { max-width: 1400px; margin: 0 auto; padding: 36px 40px 90px; display: flex; flex-direction: column; gap: 22px; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--bordo); }
+  h1 { margin: 6px 0 0; font-size: clamp(34px, 5vw, 56px); font-weight: 500; line-height: 1.02; }
+  .top { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
+  .top .act { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { height: 40px; padding: 0 18px; border: none; border-radius: 999px; background: var(--bordo); color: #fff; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .btn:hover { background: #74111f; }
+  .btn.ghost { background: #fff; color: var(--bordo); border: 2px solid var(--bordo); }
+  .btn.ghost:hover { background: var(--soft); }
+  .btn.small { height: 30px; padding: 0 12px; font-size: 11px; }
+  .btn.grey { background: #fff; color: #4a4a4a; border: 2px solid #d9cfd1; }
+  .btn.green { background: #2e7d4f; }
+  .btn.red { background: #fff; color: #c0392b; border: 2px solid #c0392b; }
+  .banner { padding: 14px 18px; border-radius: 12px; font-size: 14px; line-height: 1.5; }
+  .banner.warn { background: #fff6e5; color: #7a5f0c; }
+  .banner.ok { background: #eef7f1; color: #1d6b3c; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); border: 1px solid var(--line); }
+  .kpi { padding: 14px 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+  .kpi span { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--grey); }
+  .kpi b { font-size: 28px; font-weight: 600; }
+  .tabs { display: flex; gap: 6px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding: 12px 0; flex-wrap: wrap; align-items: center; }
+  .tab { height: 40px; padding: 0 18px; border: none; border-radius: 10px; background: #f3eced; color: #4a4a4a; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+  .tab.on { background: var(--ink); color: #fff; }
+  .search { margin-left: auto; height: 40px; width: 260px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 999px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { position: sticky; top: 0; background: var(--ink); color: #fff; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; text-align: left; padding: 10px 12px; }
+  td { padding: 12px; border-bottom: 1px solid #efe7e8; font-size: 14px; vertical-align: top; }
+  tr.off td { opacity: .5; }
+  .who b { display: block; font-size: 15px; } .who span { font-size: 12.5px; color: var(--grey); }
+  .role { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .role.admin { background: var(--red); color: #fff; } .role.user { background: #efe9ea; color: #4a4a4a; } .role.tablet { background: #e7eef9; color: #234a8a; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; max-width: 520px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; border: 1px solid var(--line); background: #fff; }
+  .chip.e { border-color: #2e7d4f; color: #1d6b3c; background: #f2f8f4; } .chip.v { border-color: #b9c4d6; color: #344a6b; background: #f4f6fa; }
+  .chip i { font-style: normal; font-size: 10px; color: var(--grey); }
+  .acts { display: flex; flex-wrap: wrap; gap: 5px; }
+  .muted { color: var(--grey); font-size: 12.5px; }
+  .status { font-size: 12px; font-weight: 700; } .status.on { color: #2e7d4f; } .status.off { color: #c0392b; }
+  .grid { overflow: auto; border: 1px solid var(--line); max-height: 70vh; }
+  .grid td, .grid th { text-align: center; white-space: nowrap; } .grid td:first-child, .grid th:first-child { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
+  .grid th:first-child { background: var(--ink); z-index: 2; }
+  .cell-e { color: #1d6b3c; font-weight: 700; } .cell-v { color: #344a6b; font-weight: 600; } .cell-0 { color: #d9cfd1; }
+  .overlay { position: fixed; inset: 0; z-index: 100; background: rgba(26,26,26,.55); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 16px; overflow: auto; }
+  .panel { width: 100%; max-width: 860px; background: #fff; border-top: 6px solid var(--bordo); border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 16px; }
+  .panel.narrow { max-width: 460px; }
+  .panel h2 { margin: 0; font-size: 24px; font-weight: 600; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--grey); }
+  label.f input, label.f select { height: 42px; padding: 0 12px; border: 1px solid #d9cfd1; border-radius: 8px; font-size: 15px; text-transform: none; letter-spacing: normal; background: #fff; }
+  .seg { display: inline-flex; border: 1px solid #d9cfd1; border-radius: 999px; overflow: hidden; }
+  .seg button { height: 30px; padding: 0 12px; border: none; background: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer; color: #6b6b6b; }
+  .seg button.on.off { background: #efe9ea; color: #4a4a4a; } .seg button.on.v { background: #344a6b; color: #fff; } .seg button.on.e { background: #2e7d4f; color: #fff; }
+  .mx { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .mx .r { display: grid; grid-template-columns: 220px auto 1fr; gap: 12px; align-items: center; padding: 9px 14px; border-bottom: 1px solid #f3eced; }
+  .mx .r:last-child { border-bottom: none; }
+  .mx .r b { font-size: 14px; font-weight: 600; }
+  .cents { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cents button { height: 26px; padding: 0 9px; border: 1px solid #d9cfd1; border-radius: 999px; background: #fff; font-size: 11px; cursor: pointer; color: #4a4a4a; }
+  .cents button.on { background: var(--bordo); border-color: var(--bordo); color: #fff; }
+  .pw { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 12px; background: #eef7f1; border: 2px solid #2e7d4f; flex-wrap: wrap; }
+  .pw code { font-size: 26px; font-weight: 700; letter-spacing: .1em; user-select: all; }
+  .err { color: #c0392b; font-weight: 600; font-size: 13.5px; min-height: 18px; }
+  .empty { padding: 30px; text-align: center; color: var(--grey); border: 1px dashed #d9cfd1; border-radius: 12px; }
+  @media (max-width: 760px) { header, main { padding-left: 18px; padding-right: 18px; } .mx .r { grid-template-columns: 1fr; } .search { width: 100%; margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path><path d="M10 21v-6h4v6"></path></svg>Home</a>
+  <img src="big-logo-square.png" alt="BIG" style="width: 38px; height: 37px; display: block">
+  <span class="brand">BIG Poland · Portal access</span>
+  <span id="sync" class="muted" style="margin-left: auto">Loading…</span>
+</header>
+<main>
+  <div class="top">
+    <div><span class="eyebrow">Administration</span><h1>Portal access</h1></div>
+    <div class="act"><button class="btn ghost" id="addTablet">+ Centre tablet</button><button class="btn" id="addUser">+ Add person</button></div>
+  </div>
+  <div id="banner"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</main>
+<div id="modal"></div>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyyDLh20D9ccG16Tj3f6rVwdApRST1DnM-yJEPcins_yZVXIqenDgbUrp7llJ9wEccq/exec';
+  var D = { users: [], log: [], sections: [], centres: [], enforce: false, me: '' }, tab = 'people', q = '', $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function tk() { return (window.BIG_AUTH && window.BIG_AUTH.token()) || ''; }
+  function call(action, data) {
+    data = data || {}; data.t = tk();
+    return fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ auth: action, data: data }) }).then(function (r) { return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error(String((j && j.error) || 'Server error').replace(/^Error:\s*/, '')); return j; });
+  }
+  function dt(s) { if (!s) return '–'; var d = new Date(s); if (isNaN(d)) return '–'; var p = function (n) { return String(n).padStart(2, '0'); }; return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function ago(s) { if (!s) return 'never'; var m = (Date.now() - new Date(s).getTime()) / 60000; if (m < 2) return 'just now'; if (m < 60) return Math.round(m) + ' min ago'; if (m < 1440) return Math.round(m / 60) + ' h ago'; return Math.round(m / 1440) + ' days ago'; }
+  function secName(k) { var s = D.sections.find(function (x) { return x[0] === k; }); return s ? s[1] : k; }
+  function cName(k) { if (k === '*') return 'all centres'; var c = D.centres.find(function (x) { return x[0] === k; }); return c ? c[1] : k; }
+  function load() {
+    $('sync').textContent = 'Loading…';
+    call('list').then(function (j) { D = j; $('sync').textContent = 'Updated ' + dt(new Date().toISOString()).slice(11); render(); })
+      .catch(function (e) { $('sync').textContent = ''; $('view').innerHTML = '<div class="banner warn">' + esc(e.message) + '</div>'; });
+  }
+  function render() {
+    var users = D.users, act = users.filter(function (u) { return u.active; }), day = Date.now() - 864e5;
+    var fails = D.log.filter(function (l) { return l.act === 'login-failed' && new Date(l.at).getTime() > day; }).length;
+    $('banner').innerHTML = D.enforce ? '<div class="banner ok"><b>Portal locked.</b> The server refuses every call without a valid sign-in.</div>'
+      : '<div class="banner warn"><b>Switch-over mode.</b> Every page asks for a sign-in, but the server still answers calls without one. When everyone has a password, the server lock is switched on.</div>';
+    $('kpis').innerHTML = [['People', act.filter(function (u) { return u.role !== 'tablet'; }).length], ['Administrators', act.filter(function (u) { return u.role === 'admin'; }).length], ['Centre tablets', act.filter(function (u) { return u.role === 'tablet'; }).length],
+      ['Blocked', users.length - act.length], ['Signed in · 24 h', users.filter(function (u) { return u.lastLogin && new Date(u.lastLogin).getTime() > day; }).length], ['Failed sign-ins · 24 h', fails]]
+      .map(function (k) { return '<div class="kpi"><span>' + k[0] + '</span><b' + (k[0].indexOf('Failed') === 0 && k[1] ? ' style="color:#c0392b"' : '') + '>' + k[1] + '</b></div>'; }).join('');
+    $('tabs').innerHTML = [['people', 'People'], ['tablets', 'Centre tablets'], ['matrix', 'Who sees what'], ['log', 'Activity log']].map(function (t) { return '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
+      '<input class="search" id="q" placeholder="Search name, e-mail, section…" value="' + esc(q) + '">';
+    [].forEach.call(document.querySelectorAll('.tab'), function (b) { b.onclick = function () { tab = b.getAttribute('data-t'); render(); }; });
+    $('q').oninput = function (e) { q = e.target.value; renderView(); var i = $('q'); };
+    renderView();
+  }
+  function match(u) { if (!q.trim()) return true; var s = (u.name + ' ' + u.email + ' ' + u.login + ' ' + u.role + ' ' + Object.keys(u.access || {}).map(secName).join(' ') + ' ' + cName(u.centre)).toLowerCase(); return s.indexOf(q.trim().toLowerCase()) >= 0; }
+  function chips(u) {
+    if (u.role === 'admin') return '<span class="chip e">Everything · administrator</span>';
+    var ks = Object.keys(u.access || {}); if (!ks.length) return '<span class="muted">No sections</span>';
+    return ks.map(function (k) { var a = u.access[k], cs = a.centres || ['*']; return '<span class="chip ' + (a.lvl === 'edit' ? 'e' : 'v') + '">' + esc(secName(k)) + ' <i>' + (a.lvl === 'edit' ? 'edit' : 'view') + (cs.indexOf('*') < 0 ? ' · ' + esc(cs.map(cName).join(', ')) : '') + '</i></span>'; }).join('');
+  }
+  function actions(u) {
+    var me = u.id === D.me;
+    return '<div class="acts"><button class="btn small ghost" data-a="edit" data-id="' + u.id + '">Edit</button><button class="btn small grey" data-a="reset" data-id="' + u.id + '">New password</button>' +
+      '<button class="btn small grey" data-a="signout" data-id="' + u.id + '">Sign out</button>' + (me ? '' : '<button class="btn small ' + (u.active ? 'red' : 'green') + '" data-a="active" data-id="' + u.id + '">' + (u.active ? 'Block' : 'Unblock') + '</button>' +
+      '<button class="btn small grey" data-a="delete" data-id="' + u.id + '" title="Delete">×</button>') + '</div>';
+  }
+  function bindActs() {
+    [].forEach.call(document.querySelectorAll('[data-a]'), function (b) {
+      b.onclick = function () {
+        var u = D.users.find(function (x) { return x.id === b.getAttribute('data-id'); }), a = b.getAttribute('data-a'); if (!u) return;
+        if (a === 'edit') editor(u);
+        if (a === 'reset') confirmBox('New password for ' + u.name + '?', u.email ? 'The new password is e-mailed to ' + u.email + ' and shown to you once. The old one stops working.' : 'The new password is shown to you once. Type it on the tablet.', 'Make new password', function () {
+          return call('reset', { id: u.id }).then(function (j) { pwBox(j.user, j.pw, j.mailed); load(); }); });
+        if (a === 'signout') confirmBox('Sign out ' + u.name + ' everywhere?', 'Open sessions on all devices end now. The password stays the same.', 'Sign out', function () { return call('signout', { id: u.id }).then(function () { closeModal(); load(); }); });
+        if (a === 'active') confirmBox((u.active ? 'Block ' : 'Unblock ') + u.name + '?', u.active ? 'They are signed out at once and cannot sign in until you unblock them.' : 'They can sign in again with their password.', u.active ? 'Block' : 'Unblock', function () { return call('active', { id: u.id, active: !u.active }).then(function () { closeModal(); load(); }); });
+        if (a === 'delete') confirmBox('Delete ' + u.name + '?', 'The user is removed for good. To stop access for now, use Block instead.', 'Delete user', function () { return call('delete', { id: u.id }).then(function () { closeModal(); load(); }); });
+      };
+    });
+  }
+  function renderView() {
+    var v = $('view');
+    if (tab === 'people') {
+      var list = D.users.filter(function (u) { return u.role !== 'tablet' && match(u); }).sort(function (a, b) { return (b.role === 'admin') - (a.role === 'admin') || a.name.localeCompare(b.name); });
+      v.innerHTML = list.length ? '<div style="overflow:auto"><table><tr><th>Person</th><th>Role</th><th>Access</th><th>Last sign-in</th><th>Status</th><th></th></tr>' + list.map(function (u) {
+        return '<tr class="' + (u.active ? '' : 'off') + '"><td class="who"><b>' + esc(u.name) + '</b><span>' + esc(u.email) + '</span>' + (u.note ? '<br><span>' + esc(u.note) + '</span>' : '') + '</td><td><span class="role ' + u.role + '">' + u.role + '</span></td><td><div class="chips">' + chips(u) + '</div></td>' +
+          '<td><span title="' + esc(dt(u.lastLogin)) + '">' + ago(u.lastLogin) + '</span><br><span class="muted">password ' + (u.pwAt ? dt(u.pwAt).slice(0, 10) : '–') + '</span></td><td><span class="status ' + (u.active ? 'on' : 'off') + '">' + (u.active ? 'Active' : 'Blocked') + '</span></td><td>' + actions(u) + '</td></tr>';
+      }).join('') + '</table></div>' : '<div class="empty">No people yet. Click <b>+ Add person</b>.</div>';
+    }
+    if (tab === 'tablets') {
+      var tb = D.users.filter(function (u) { return u.role === 'tablet'; });
+      v.innerHTML = '<p class="muted" style="margin:0 0 10px">Each centre\u2019s hostess tablet has its own login. It opens only the Host Portal of that centre.</p><div style="overflow:auto"><table><tr><th>Centre</th><th>Tablet login</th><th>Last sign-in</th><th>Status</th><th></th></tr>' + D.centres.map(function (c) {
+        var u = tb.find(function (x) { return x.centre === c[0]; });
+        return '<tr class="' + (u && !u.active ? 'off' : '') + '"><td><b>' + esc(c[1]) + '</b></td><td>' + (u ? '<code>' + esc(u.login) + '</code>' : '<span class="muted">no tablet login</span>') + '</td><td>' + (u ? ago(u.lastLogin) : '') + '</td><td>' + (u ? '<span class="status ' + (u.active ? 'on' : 'off') + '">' + (u.active ? 'Active' : 'Blocked') + '</span>' : '') + '</td><td>' +
+          (u ? actions(u) : '<button class="btn small ghost" data-tab="' + c[0] + '">Create tablet login</button>') + '</td></tr>';
+      }).join('') + '</table></div>';
+      [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { var c = b.getAttribute('data-tab'); saveUser({ role: 'tablet', centre: c, name: 'Tablet · ' + cName(c) }); }; });
+    }
+    if (tab === 'matrix') {
+      var us = D.users.filter(function (u) { return u.active && match(u); });
+      v.innerHTML = '<div class="grid"><table><tr><th>Person</th>' + D.sections.map(function (s) { return '<th>' + esc(s[1]) + '</th>'; }).join('') + '</tr>' + us.map(function (u) {
+        return '<tr><td><b>' + esc(u.name) + '</b></td>' + D.sections.map(function (s) {
+          if (u.role === 'admin') return '<td class="cell-e">Edit</td>'; var a = (u.access || {})[s[0]]; if (!a) return '<td class="cell-0">–</td>';
+          var cs = a.centres || ['*']; return '<td class="' + (a.lvl === 'edit' ? 'cell-e' : 'cell-v') + '" title="' + esc(cs.map(cName).join(', ')) + '">' + (a.lvl === 'edit' ? 'Edit' : 'View') + (cs.indexOf('*') < 0 ? ' · ' + cs.length : '') + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</table></div><p class="muted">Edit · n / View · n = only n centres (hover to see which).</p>';
+    }
+    if (tab === 'log') {
+      var L = D.log.filter(function (l) { return !q.trim() || (l.who + ' ' + l.act + ' ' + l.info).toLowerCase().indexOf(q.trim().toLowerCase()) >= 0; });
+      var nice = { 'login': 'Signed in', 'login-failed': 'Failed sign-in', 'user-added': 'Added user', 'user-changed': 'Changed access', 'password-reset': 'New password', 'user-blocked': 'Blocked', 'user-unblocked': 'Unblocked', 'user-deleted': 'Deleted user', 'signed-out': 'Signed out everywhere' };
+      v.innerHTML = '<div style="overflow:auto;max-height:70vh"><table><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr>' + L.map(function (l) {
+        return '<tr><td class="muted">' + dt(l.at) + '</td><td>' + esc(l.who) + '</td><td style="' + (l.act === 'login-failed' ? 'color:#c0392b;font-weight:700' : '') + '">' + esc(nice[l.act] || l.act) + '</td><td>' + esc(l.info) + '</td></tr>';
+      }).join('') + '</table></div>';
+    }
+    bindActs();
+  }
+  function closeModal() { $('modal').innerHTML = ''; }
+  function confirmBox(title, text, btn, run) {
+    $('modal').innerHTML = '<div class="overlay"><div class="panel narrow"><h2>' + esc(title) + '</h2><p style="margin:0;color:#4a4a4a;line-height:1.5">' + esc(text) + '</p><div class="err" id="cErr"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn grey" id="cNo">Cancel</button><button class="btn" id="cGo">' + esc(btn) + '</button></div></div></div>';
+    $('cNo').onclick = closeModal;
+    $('cGo').onclick = function () { var b = $('cGo'); if (b.disabled) return; b.disabled = true; b.textContent = 'Working…'; run().catch(function (e) { b.disabled = false; b.textContent = btn; $('cErr').textContent = e.message; }); };
+  }
+  function pwBox(u, pw, mailed) {
+    $('modal').innerHTML = '<div class="overlay"><div class="panel narrow" style="border-top-color:#2e7d4f"><span class="eyebrow" style="color:#2e7d4f">Password · shown once</span><h2>' + esc(u.name) + '</h2>' +
+      '<div class="pw"><code>' + esc(pw) + '</code><button class="btn small green" id="pCopy">Copy</button></div>' +
+      '<p style="margin:0;color:#4a4a4a;line-height:1.5">Login: <b>' + esc(u.email || u.login) + '</b><br>' + (u.role === 'tablet' ? 'Type this login and password on the centre tablet once; it stays signed in.' : mailed ? 'The password was also e-mailed to ' + esc(u.email) + '.' : 'The e-mail could not be sent: give the password to the person yourself.') + '</p>' +
+      '<p class="muted" style="margin:0">After you close this window the password cannot be shown again (only a new one can be made).</p><div style="display:flex;justify-content:flex-end"><button class="btn" id="pOk">Done</button></div></div></div>';
+    $('pCopy').onclick = function () { try { navigator.clipboard.writeText(pw); $('pCopy').textContent = 'Copied ✓'; } catch (e) {} };
+    $('pOk').onclick = closeModal;
+  }
+  function saveUser(x) {
+    return call('save', { user: x }).then(function (j) { if (j.pw) pwBox(j.user, j.pw, j.mailed); else closeModal(); load(); return j; });
+  }
+  function editor(u) {
+    var isNew = !u, E = JSON.parse(JSON.stringify(u || { name: '', email: '', role: 'user', note: '', access: {} }));
+    E.access = E.access || {};
+    function draw() {
+      var others = D.users.filter(function (x) { return x.role === 'user' && (!u || x.id !== u.id); });
+      $('modal').innerHTML = '<div class="overlay"><div class="panel"><span class="eyebrow">' + (isNew ? 'New person' : 'Edit access') + '</span><h2>' + esc(E.name || 'New person') + '</h2>' +
+        '<div class="row"><label class="f">Full name<input id="eN" value="' + esc(E.name) + '"></label><label class="f">E-mail (login)<input id="eM" value="' + esc(E.email) + '"' + (isNew ? '' : '') + '></label>' +
+        '<label class="f">Role<select id="eR"><option value="user"' + (E.role === 'user' ? ' selected' : '') + '>Staff · chosen sections</option><option value="admin"' + (E.role === 'admin' ? ' selected' : '') + '>Administrator · everything</option></select></label>' +
+        '<label class="f">Note (job, centre…)<input id="eT" value="' + esc(E.note) + '"></label></div>' +
+        (E.role === 'admin' ? '<div class="banner warn">Administrators see and edit every section and manage portal access.</div>' :
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">Sections</b><span class="muted">Off · View · Edit, and which centres</span>' + (others.length ? '<select id="eCopy" style="margin-left:auto;height:34px;border:1px solid #d9cfd1;border-radius:8px;padding:0 8px"><option value="">Copy access from…</option>' + others.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
+        '<div class="mx">' + D.sections.map(function (s) {
+          var a = E.access[s[0]], lv = a ? a.lvl : 'off', cs = a ? (a.centres || ['*']) : ['*'];
+          return '<div class="r"><b>' + esc(s[1]) + '</b><span class="seg" data-s="' + s[0] + '">' + [['off', 'Off'], ['v', 'View'], ['e', 'Edit']].map(function (o) { var on = (o[0] === 'off' && lv === 'off') || (o[0] === 'v' && lv === 'view') || (o[0] === 'e' && lv === 'edit'); return '<button class="' + o[0] + (on ? ' on' : '') + '" data-l="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</span>' +
+            '<span class="cents" data-c="' + s[0] + '">' + (a ? '<button class="' + (cs.indexOf('*') >= 0 ? 'on' : '') + '" data-cc="*">All centres</button>' + D.centres.map(function (c) { return '<button class="' + (cs.indexOf(c[0]) >= 0 ? 'on' : '') + '" data-cc="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') : '') + '</span></div>';
+        }).join('') + '</div>') +
+        '<div class="err" id="eErr"></div><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">' + (isNew ? '<span class="muted" style="margin-right:auto;align-self:center">A password is made and e-mailed to the person, and shown to you once.</span>' : '') +
+        '<button class="btn grey" id="eNo">Cancel</button><button class="btn" id="eGo">' + (isNew ? 'Add person' : 'Save access') + '</button></div></div></div>';
+      var keep = function () { E.name = $('eN').value; E.email = $('eM').value; E.note = $('eT').value; };
+      $('eR').onchange = function (e) { keep(); E.role = e.target.value; draw(); };
+      if ($('eCopy')) $('eCopy').onchange = function (e) { var o = D.users.find(function (x) { return x.id === e.target.value; }); if (o) { keep(); E.access = JSON.parse(JSON.stringify(o.access || {})); draw(); } };
+      [].forEach.call(document.querySelectorAll('.seg button'), function (b) { b.onclick = function () { keep(); var s = b.parentNode.getAttribute('data-s'), l = b.getAttribute('data-l'); if (l === 'off') delete E.access[s]; else E.access[s] = { lvl: l === 'e' ? 'edit' : 'view', centres: (E.access[s] && E.access[s].centres) || ['*'] }; draw(); }; });
+      [].forEach.call(document.querySelectorAll('.cents button'), function (b) { b.onclick = function () {
+        keep(); var s = b.parentNode.getAttribute('data-c'), c = b.getAttribute('data-cc'), a = E.access[s]; if (!a) return; var cs = a.centres || ['*'];
+        if (c === '*') cs = ['*']; else { cs = cs.filter(function (x) { return x !== '*'; }); cs = cs.indexOf(c) >= 0 ? cs.filter(function (x) { return x !== c; }) : cs.concat([c]); if (!cs.length) cs = ['*']; }
+        a.centres = cs; draw(); }; });
+      $('eNo').onclick = closeModal;
+      $('eGo').onclick = function () { keep(); var b = $('eGo'); if (b.disabled) return; b.disabled = true; b.textContent = 'Saving…';
+        saveUser({ id: u && u.id, name: E.name, email: E.email, role: E.role, note: E.note, access: E.role === 'admin' ? {} : E.access }).catch(function (e) { b.disabled = false; b.textContent = isNew ? 'Add person' : 'Save access'; $('eErr').textContent = e.message; }); };
+    }
+    draw();
+  }
+  $('addUser').onclick = function () { editor(null); };
+  $('addTablet').onclick = function () { tab = 'tablets'; render(); };
+  function start() { if (tk()) load(); }
+  window.addEventListener('big-auth', start);
+  if (window.BIG_AUTH && window.BIG_AUTH.user() && window.BIG_AUTH.user().role === 'admin') start();
+})();
+</script>
+</body>
+</html>
