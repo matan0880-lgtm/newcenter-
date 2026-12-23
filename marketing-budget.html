@@ -1,6 +1,93 @@
 <!DOCTYPE html>
 <html>
 <head>
+<script data-sec="marketing-budget" data-name="Marketing budget">(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyyDLh20D9ccG16Tj3f6rVwdApRST1DnM-yJEPcins_yZVXIqenDgbUrp7llJ9wEccq/exec';
+  var KEY = 'big-portal-auth', me = document.currentScript, SEC = (me && me.getAttribute('data-sec')) || '', NAME = (me && me.getAttribute('data-name')) || 'this page';
+  var root = document.documentElement, S = null;
+  try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+  var css = document.createElement('style');
+  css.textContent = 'html.bga-lock body>*:not(#bga){display:none!important}html.bga-lock body{background:#f4f1f1!important}' +
+    '#bga{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:#f4f1f1;font-family:Futura,"Futura PT",Jost,Arial,sans-serif;color:#1a1a1a}' +
+    '#bga .bx{width:100%;max-width:400px;background:#fff;border-top:6px solid #fa2314;border-radius:12px;padding:30px 28px;box-shadow:0 18px 50px rgba(0,0,0,.12);box-sizing:border-box;display:flex;flex-direction:column;gap:14px}' +
+    '#bga .ey{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#9d2235}#bga h1{margin:0;font-size:26px;font-weight:600;line-height:1.15}' +
+    '#bga label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#6b6b6b}' +
+    '#bga input{height:46px;padding:0 14px;border:2px solid #e3d6d8;border-radius:10px;font-size:16px;font-family:inherit;box-sizing:border-box;outline:none;text-transform:none;letter-spacing:normal}#bga input:focus{border-color:#9d2235}' +
+    '#bga button{height:46px;border:none;border-radius:999px;background:#9d2235;color:#fff;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;font-family:inherit}#bga button.sec{background:#fff;color:#4a4a4a;border:2px solid #d9cfd1}' +
+    '#bga .er{min-height:18px;font-size:13px;font-weight:600;color:#c0392b}#bga .nt{font-size:12.5px;line-height:1.5;color:#6b6b6b}#bga .lg{display:flex;align-items:center;gap:10px}#bga .lg b{display:inline-block;padding:7px 9px;background:#fa2314;color:#fff;font-size:15px}' +
+    '#bga-chip{position:fixed;left:12px;bottom:12px;z-index:2147482000;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid #e3d6d8;box-shadow:0 4px 14px rgba(0,0,0,.08);font:600 11.5px Futura,"Futura PT",Jost,Arial,sans-serif;color:#4a4a4a}' +
+    '#bga-chip button{height:24px;padding:0 10px;border:none;border-radius:999px;background:#f3eced;color:#9d2235;font:700 10.5px Futura,Jost,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}';
+  (document.head || root).appendChild(css);
+  // every call to the portal server carries the session token
+  function tok(u) { if (!S || !S.t || typeof u !== 'string' || u.indexOf(API) !== 0 || /[?&]tk=/.test(u)) return u; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'tk=' + encodeURIComponent(S.t); }
+  var of = window.fetch;
+  if (of) window.fetch = function (i, o) { if (typeof i === 'string') i = tok(i); else if (i && i.url && i.url.indexOf(API) === 0 && S && S.t) { try { i = new Request(tok(i.url), i); } catch (e) {} } return of.call(this, i, o).then(function (r) { if (r && r.clone && String(r.url || '').indexOf('script.google') >= 0) r.clone().text().then(function (x) { if (/"error":"[^"]*AUTH: please sign in/.test(x)) lock('Your session ended. Please sign in again.'); }).catch(function () {}); return r; }); };
+  ['appendChild', 'insertBefore'].forEach(function (m) { var o = Element.prototype[m]; Element.prototype[m] = function (n) { try { if (n && n.tagName === 'SCRIPT' && n.src) n.src = tok(n.src); } catch (e) {} return o.apply(this, arguments); }; });
+  function can(u, sec, edit, centre) {
+    if (!u) return false; if (u.role === 'admin') return true; if (!sec || sec === 'home') return true; if (sec === 'admin') return false;
+    var a = (u.access || {})[sec]; if (!a) return false; if (edit && a.lvl !== 'edit') return false;
+    if (centre && a.centres && a.centres.length && a.centres.indexOf('*') < 0 && a.centres.indexOf(centre) < 0) return false; return true;
+  }
+  window.BIG_AUTH = { section: SEC, user: function () { return S && S.user; }, can: function (s, e, c) { return can(S && S.user, s, e, c); }, logout: logout, token: function () { return S && S.t; } };
+  function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
+  function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstChild; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function onBody(f) { if (document.body && document.readyState !== 'loading') f(); else document.addEventListener('DOMContentLoaded', f); }
+  function box(html) { onBody(function () { var o = document.getElementById('bga'); if (o) o.remove(); o = el('<div id="bga"><div class="bx">' + html + '</div></div>'); document.body.appendChild(o); var c = document.getElementById('bga-chip'); if (c) c.remove(); }); }
+  function head() { return '<div class="lg"><b>BIG</b><span class="ey">BIG Poland · Portal</span></div>'; }
+  var mode = '', lastMsg = '';
+  function lock(msg) {
+    mode = 'lock'; lastMsg = msg || ''; root = document.documentElement; root.classList.add('bga-lock');
+    box(head() + '<h1>Sign in</h1><span class="nt">' + esc(msg || 'The portal is for BIG Poland staff. Use the e-mail and the password you received from the portal.') + '</span>' +
+      '<label>E-mail (or tablet login)<input id="bga-e" autocomplete="username" value="' + esc((S && S.last) || '') + '"></label>' +
+      '<label>Password<input id="bga-p" type="password" autocomplete="current-password"></label><div class="er" id="bga-x"></div><button id="bga-go">Sign in</button>' +
+      '<span class="nt">No password, or lost it? Ask Matan Shema.</span>');
+    onBody(function () {
+      var e = document.getElementById('bga-e'), p = document.getElementById('bga-p'), b = document.getElementById('bga-go'), x = document.getElementById('bga-x');
+      (e.value ? p : e).focus();
+      var go = function () {
+        if (b.disabled) return; x.textContent = ''; if (!e.value.trim() || !p.value) { x.textContent = 'Enter the e-mail and the password'; return; }
+        b.disabled = true; b.textContent = 'Signing in…';
+        of.call(window, API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ auth: 'login', data: { login: e.value.trim(), pw: p.value } }) }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || 'Sign-in failed');
+          S = { t: j.t, user: j.user, at: Date.now(), last: e.value.trim() }; save(); if (can(S.user, SEC)) location.reload(); else denied();
+        }).catch(function (er) { b.disabled = false; b.textContent = 'Sign in'; x.textContent = String(er.message || er).replace(/^Error:\s*/, ''); });
+      };
+      b.onclick = go; [e, p].forEach(function (i) { i.onkeydown = function (k) { if (k.key === 'Enter') go(); }; });
+    });
+  }
+  function denied() {
+    mode = 'denied'; root = document.documentElement; root.classList.add('bga-lock');
+    box(head() + '<h1>No access</h1><span class="nt">' + esc(S.user.name) + ', you don\u2019t have access to ' + esc(NAME) + '. If you need it, ask Matan Shema.</span>' +
+      '<button onclick="location.href=\'index.html\'">Portal home</button><button class="sec" id="bga-out">Sign out</button>');
+    onBody(function () { document.getElementById('bga-out').onclick = logout; });
+  }
+  function open() {
+    if (!can(S.user, SEC)) { denied(); return; }
+    mode = 'open'; root = document.documentElement; root.classList.remove('bga-lock'); var o = document.getElementById('bga'); if (o) o.remove();
+    onBody(function () {
+      if (document.getElementById('bga-chip')) return;
+      var c = el('<div id="bga-chip"><span>' + esc(S.user.name) + '</span>' + (S.user.role === 'admin' && SEC !== 'admin' ? '<button onclick="location.href=\'access.html\'">Access</button>' : '') + '<button id="bga-lo">Sign out</button></div>');
+      document.body.appendChild(c); document.getElementById('bga-lo').onclick = logout;
+    });
+    try { window.dispatchEvent(new CustomEvent('big-auth', { detail: S.user })); } catch (e) {}
+  }
+  function logout() {
+    var t = S && S.t, last = S && S.last; S = last ? { last: last } : null; save();
+    if (t) of.call(window, API + '?auth=logout&data=' + encodeURIComponent(JSON.stringify({ t: t })), { credentials: 'omit' }).catch(function () {});
+    lock('You are signed out.');
+  }
+  // bundled pages swap the whole <html> element when they start: put the sign-in screen / name chip back on the new one
+  try { new MutationObserver(function () { if (document.documentElement !== root && document.documentElement) { root = document.documentElement; (document.head || root).appendChild(css); if (mode === 'lock') lock(lastMsg); else if (mode === 'denied') denied(); else if (mode === 'open') open(); } }).observe(document, { childList: true }); } catch (e) {}
+  if (S && S.t && S.user) { if (can(S.user, SEC)) open(); else denied(); }
+  else lock();
+  // check the session with the server (a blocked user or changed access applies at once)
+  if (S && S.t) of.call(window, API + '?auth=me&data=' + encodeURIComponent(JSON.stringify({ t: S.t })), { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j && j.ok) { var ch = JSON.stringify(j.user) !== JSON.stringify(S.user); S.user = j.user; save(); if (ch) { if (can(S.user, SEC)) open(); else denied(); } }
+    else if (j && /AUTH/.test(String(j.error || ''))) { S = { last: S.last }; save(); lock('Your session ended. Please sign in again.'); }
+  }).catch(function () {});
+})();
+</script>
   <meta charset="utf-8">
   <title>Bundled Page</title>
   <style>
