@@ -140,7 +140,10 @@
   .chip i { font-style: normal; font-size: 10px; color: var(--grey); }
   .acts { display: flex; flex-wrap: wrap; gap: 5px; }
   .muted { color: var(--grey); font-size: 12.5px; }
-  .status { font-size: 12px; font-weight: 700; } .status.on { color: #2e7d4f; } .status.off { color: #c0392b; }
+  .status { font-size: 12px; font-weight: 700; } .status.on { color: #2e7d4f; } .status.off { color: #c0392b; } .status.wait { color: #b26a00; }
+  tr.pend td { background: #fffaf0; }
+  .banner.pend { background: #fff3df; color: #6b4a00; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+  .pwl td { font-size: 13px; } .pwl code { font: 700 14px monospace; letter-spacing: .05em; }
   .grid { overflow: auto; border: 1px solid var(--line); max-height: 70vh; }
   .grid td, .grid th { text-align: center; white-space: nowrap; } .grid td:first-child, .grid th:first-child { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
   .grid th:first-child { background: var(--ink); z-index: 2; }
@@ -212,8 +215,11 @@
     var fails = D.log.filter(function (l) { return l.act === 'login-failed' && new Date(l.at).getTime() > day; }).length;
     $('banner').innerHTML = D.enforce ? '<div class="banner ok"><b>Portal locked.</b> The server refuses every call without a valid sign-in.</div>'
       : '<div class="banner warn"><b>Switch-over mode.</b> Every page asks for a sign-in, but the server still answers calls without one. When everyone has a password, the server lock is switched on.</div>';
+    var pend = users.filter(function (u) { return u.pending; }), ready = pend.filter(function (u) { return u.role === 'tablet' || u.email; });
+    if (pend.length) $('banner').innerHTML += '<div class="banner pend"><div style="flex:1;min-width:260px"><b>' + pend.length + ' people wait for your approval.</b> Their access is already marked: check it (Edit to change), then approve. Each one gets a password by e-mail.' + (pend.length > ready.length ? ' <br>' + (pend.length - ready.length) + ' have no e-mail yet: add it with Edit.' : '') + '</div>' + (ready.length ? '<button class="btn green" id="apAll">Approve all ' + ready.length + '</button>' : '') + '</div>';
+    if ($('apAll')) $('apAll').onclick = function () { confirmBox('Approve ' + ready.length + ' people?', 'Each one gets a password made by the system, e-mailed to them. You see all the passwords once on the next screen.', 'Approve all', function () { return call('approve-all').then(function (j) { pwList(j.results); load(); }); }); };
     $('kpis').innerHTML = [['People', act.filter(function (u) { return u.role !== 'tablet'; }).length], ['Administrators', act.filter(function (u) { return u.role === 'admin'; }).length], ['Centre tablets', act.filter(function (u) { return u.role === 'tablet'; }).length],
-      ['Blocked', users.length - act.length], ['Signed in · 24 h', users.filter(function (u) { return u.lastLogin && new Date(u.lastLogin).getTime() > day; }).length], ['Failed sign-ins · 24 h', fails]]
+      ['Waiting approval', users.filter(function (u) { return u.pending; }).length], ['Blocked', users.filter(function (u) { return !u.active && !u.pending; }).length], ['Signed in · 24 h', users.filter(function (u) { return u.lastLogin && new Date(u.lastLogin).getTime() > day; }).length], ['Failed sign-ins · 24 h', fails]]
       .map(function (k) { return '<div class="kpi"><span>' + k[0] + '</span><b' + (k[0].indexOf('Failed') === 0 && k[1] ? ' style="color:#c0392b"' : '') + '>' + k[1] + '</b></div>'; }).join('');
     $('tabs').innerHTML = [['people', 'People'], ['tablets', 'Centre tablets'], ['matrix', 'Who sees what'], ['log', 'Activity log']].map(function (t) { return '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
       '<input class="search" id="q" placeholder="Search name, e-mail, section…" value="' + esc(q) + '">';
@@ -229,6 +235,7 @@
   }
   function actions(u) {
     var me = u.id === D.me;
+    if (u.pending) return '<div class="acts"><button class="btn small ghost" data-a="edit" data-id="' + u.id + '">Edit</button><button class="btn small green" data-a="approve" data-id="' + u.id + '">Approve</button><button class="btn small grey" data-a="delete" data-id="' + u.id + '" title="Delete">×</button></div>';
     return '<div class="acts"><button class="btn small ghost" data-a="edit" data-id="' + u.id + '">Edit</button><button class="btn small grey" data-a="reset" data-id="' + u.id + '">New password</button>' +
       '<button class="btn small grey" data-a="signout" data-id="' + u.id + '">Sign out</button>' + (me ? '' : '<button class="btn small ' + (u.active ? 'red' : 'green') + '" data-a="active" data-id="' + u.id + '">' + (u.active ? 'Block' : 'Unblock') + '</button>' +
       '<button class="btn small grey" data-a="delete" data-id="' + u.id + '" title="Delete">×</button>') + '</div>';
@@ -238,6 +245,7 @@
       b.onclick = function () {
         var u = D.users.find(function (x) { return x.id === b.getAttribute('data-id'); }), a = b.getAttribute('data-a'); if (!u) return;
         if (a === 'edit') editor(u);
+        if (a === 'approve') confirmBox('Approve ' + u.name + '?', u.email ? 'A password is made and e-mailed to ' + u.email + '. You see it once on the next screen.' : 'Add the e-mail first with Edit.', 'Approve', function () { return call('approve', { id: u.id }).then(function (j) { pwBox(j.user, j.pw, j.mailed); load(); }); });
         if (a === 'reset') confirmBox('New password for ' + u.name + '?', u.email ? 'The new password is e-mailed to ' + u.email + ' and shown to you once. The old one stops working.' : 'The new password is shown to you once. Type it on the tablet.', 'Make new password', function () {
           return call('reset', { id: u.id }).then(function (j) { pwBox(j.user, j.pw, j.mailed); load(); }); });
         if (a === 'signout') confirmBox('Sign out ' + u.name + ' everywhere?', 'Open sessions on all devices end now. The password stays the same.', 'Sign out', function () { return call('signout', { id: u.id }).then(function () { closeModal(); load(); }); });
@@ -249,10 +257,10 @@
   function renderView() {
     var v = $('view');
     if (tab === 'people') {
-      var list = D.users.filter(function (u) { return u.role !== 'tablet' && match(u); }).sort(function (a, b) { return (b.role === 'admin') - (a.role === 'admin') || a.name.localeCompare(b.name); });
+      var list = D.users.filter(function (u) { return u.role !== 'tablet' && match(u); }).sort(function (a, b) { return (b.role === 'admin') - (a.role === 'admin') || (!!b.pending) - (!!a.pending) || a.name.localeCompare(b.name); });
       v.innerHTML = list.length ? '<div style="overflow:auto"><table><tr><th>Person</th><th>Role</th><th>Access</th><th>Last sign-in</th><th>Status</th><th></th></tr>' + list.map(function (u) {
-        return '<tr class="' + (u.active ? '' : 'off') + '"><td class="who"><b>' + esc(u.name) + '</b><span>' + esc(u.email) + '</span>' + (u.note ? '<br><span>' + esc(u.note) + '</span>' : '') + '</td><td><span class="role ' + u.role + '">' + u.role + '</span></td><td><div class="chips">' + chips(u) + '</div></td>' +
-          '<td><span title="' + esc(dt(u.lastLogin)) + '">' + ago(u.lastLogin) + '</span><br><span class="muted">password ' + (u.pwAt ? dt(u.pwAt).slice(0, 10) : '–') + '</span></td><td><span class="status ' + (u.active ? 'on' : 'off') + '">' + (u.active ? 'Active' : 'Blocked') + '</span></td><td>' + actions(u) + '</td></tr>';
+        return '<tr class="' + (u.pending ? 'pend' : u.active ? '' : 'off') + '"><td class="who"><b>' + esc(u.name) + '</b><span>' + (u.email ? esc(u.email) : (u.pending ? '<i style="color:#c0392b">no e-mail yet</i>' : '')) + '</span>' + (u.note ? '<br><span>' + esc(u.note) + '</span>' : '') + '</td><td><span class="role ' + u.role + '">' + u.role + '</span></td><td><div class="chips">' + chips(u) + '</div></td>' +
+          '<td><span title="' + esc(dt(u.lastLogin)) + '">' + ago(u.lastLogin) + '</span><br><span class="muted">password ' + (u.pwAt ? dt(u.pwAt).slice(0, 10) : '–') + '</span></td><td><span class="status ' + (u.pending ? 'wait' : u.active ? 'on' : 'off') + '">' + (u.pending ? 'Waiting approval' : u.active ? 'Active' : 'Blocked') + '</span></td><td>' + actions(u) + '</td></tr>';
       }).join('') + '</table></div>' : '<div class="empty">No people yet. Click <b>+ Add person</b>.</div>';
     }
     if (tab === 'tablets') {
@@ -265,7 +273,7 @@
       [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { var c = b.getAttribute('data-tab'); saveUser({ role: 'tablet', centre: c, name: 'Tablet · ' + cName(c) }); }; });
     }
     if (tab === 'matrix') {
-      var us = D.users.filter(function (u) { return u.active && match(u); });
+      var us = D.users.filter(function (u) { return (u.active || u.pending) && match(u); });
       v.innerHTML = '<div class="grid"><table><tr><th>Person</th>' + D.sections.map(function (s) { return '<th>' + esc(s[1]) + '</th>'; }).join('') + '</tr>' + us.map(function (u) {
         return '<tr><td><b>' + esc(u.name) + '</b></td>' + D.sections.map(function (s) {
           if (u.role === 'admin') return '<td class="cell-e">Edit</td>'; var a = (u.access || {})[s[0]]; if (!a) return '<td class="cell-0">–</td>';
@@ -295,6 +303,14 @@
       '<p class="muted" style="margin:0">After you close this window the password cannot be shown again (only a new one can be made).</p><div style="display:flex;justify-content:flex-end"><button class="btn" id="pOk">Done</button></div></div></div>';
     $('pCopy').onclick = function () { try { navigator.clipboard.writeText(pw); $('pCopy').textContent = 'Copied ✓'; } catch (e) {} };
     $('pOk').onclick = closeModal;
+  }
+  function pwList(rs) {
+    var all = rs.map(function (r) { return r.user.name + '\t' + (r.user.email || r.user.login) + '\t' + r.pw; }).join('\n');
+    $('modal').innerHTML = '<div class="overlay"><div class="panel" style="border-top-color:#2e7d4f"><span class="eyebrow" style="color:#2e7d4f">Passwords · shown once</span><h2>' + rs.length + ' people approved</h2>' +
+      '<div style="overflow:auto;max-height:55vh"><table class="pwl"><tr><th>Person</th><th>Login</th><th>Password</th><th>E-mail sent</th></tr>' + rs.map(function (r) { return '<tr><td><b>' + esc(r.user.name) + '</b></td><td>' + esc(r.user.email || r.user.login) + '</td><td><code>' + esc(r.pw) + '</code></td><td>' + (r.mailed ? '<span class="status on">✓ sent</span>' : '<span class="status off">not sent · give it yourself</span>') + '</td></tr>'; }).join('') + '</table></div>' +
+      '<p class="muted" style="margin:0">After you close this window the passwords cannot be shown again (only new ones can be made).</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn grey" id="plCopy">Copy all</button><button class="btn" id="plOk">Done</button></div></div></div>';
+    $('plCopy').onclick = function () { try { navigator.clipboard.writeText(all); $('plCopy').textContent = 'Copied ✓'; } catch (e) {} };
+    $('plOk').onclick = closeModal;
   }
   function saveUser(x) {
     return call('save', { user: x }).then(function (j) { if (j.pw) pwBox(j.user, j.pw, j.mailed); else closeModal(); load(); return j; });
